@@ -1,5 +1,6 @@
+import { it } from "@effect/vitest";
 import { Effect, Layer, Schema } from "effect";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect } from "vitest";
 import { createTestDb } from "../../../dev-tools/create-test-db.js";
 import {
   DatabaseService,
@@ -34,24 +35,26 @@ describe("User Repository Implementation (integration)", () => {
     await db.destroy();
   });
 
-  it("should save and find user", async () => {
-    const id = crypto.randomUUID();
-    const user = Schema.decodeUnknownSync(UserSchema)({
-      id,
-      name: "test-name",
-    });
+  it.effect("should save and find user", () =>
+    Effect.gen(function* () {
+      const id = crypto.randomUUID();
+      const user = Schema.decodeUnknownSync(UserSchema)({
+        id,
+        name: "test-name",
+      });
 
-    const saved = await Effect.runPromise(repository.save(user));
-    expect(saved).toEqual({ id, name: "test-name" });
+      const saved = yield* repository.save(user);
+      expect(saved).toEqual({ id, name: "test-name" });
 
-    const found = await Effect.runPromise(repository.findById(id));
-    expect(found).toEqual({ id, name: "test-name" });
-  });
+      const found = yield* repository.findById(id);
+      expect(found).toEqual({ id, name: "test-name" });
+    }),
+  );
 
-  it("should report existence by name", async () => {
-    const exists = await Effect.runPromise(
-      repository.existsByName("test-name"),
-    );
-    expect(exists).toBe(true);
-  });
+  it.effect("should report existence by name", () =>
+    Effect.gen(function* () {
+      const exists = yield* repository.existsByName("test-name");
+      expect(exists).toBe(true);
+    }),
+  );
 });

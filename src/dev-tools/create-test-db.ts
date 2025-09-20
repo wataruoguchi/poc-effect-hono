@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { Kysely, Migrator, PostgresDialect, sql } from "kysely";
 import type { DB as Schema } from "kysely-codegen";
 import { Pool } from "pg";
-import { DatabaseError } from "../modules/shared/infra/database.service.js";
+import { dbQuery } from "../modules/shared/infra/database.service.js";
 import { ESMFileMigrationProvider } from "./ESMFileMigrationProvider.js";
 
 const createDbFromEnv = (): Kysely<Schema> =>
@@ -100,12 +100,4 @@ export async function createTestDb(name: string): Promise<Kysely<Schema>> {
   );
 
   return await Effect.runPromise(program);
-}
-
-// Helper to run a DB promise and map errors into DatabaseError
-function dbQuery<A>(message: string, run: () => Promise<A>) {
-  return Effect.tryPromise({
-    try: run,
-    catch: (error) => new DatabaseError({ message, cause: error }),
-  });
 }

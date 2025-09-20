@@ -1,5 +1,6 @@
+import { it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, vi } from "vitest";
 import { userNameExists } from "./user.domain.js";
 import {
   UserRepositoryService,
@@ -16,29 +17,33 @@ const createMockRepository = (existsByNameResult: boolean): UserRepository => ({
 });
 
 describe("userNameExists domain service", () => {
-  it("should return true when user name exists", async () => {
-    const mockRepository = createMockRepository(true);
-    const layer = Layer.succeed(UserRepositoryService, mockRepository);
+  it.effect("should return true when user name exists", () =>
+    Effect.gen(function* () {
+      const mockRepository = createMockRepository(true);
+      const layer = Layer.succeed(UserRepositoryService, mockRepository);
 
-    const result = await Effect.runPromise(
-      Effect.provide(userNameExists("existing_user"), layer),
-    );
+      const result = yield* Effect.provide(
+        userNameExists("existing_user"),
+        layer,
+      );
+      expect(result).toBe(true);
+      expect(mockRepository.existsByName).toHaveBeenCalledWith("existing_user");
+    }),
+  );
 
-    expect(result).toBe(true);
-    expect(mockRepository.existsByName).toHaveBeenCalledWith("existing_user");
-  });
+  it.effect("should return false when user name does not exist", () =>
+    Effect.gen(function* () {
+      const mockRepository = createMockRepository(false);
+      const layer = Layer.succeed(UserRepositoryService, mockRepository);
 
-  it("should return false when user name does not exist", async () => {
-    const mockRepository = createMockRepository(false);
-    const layer = Layer.succeed(UserRepositoryService, mockRepository);
-
-    const result = await Effect.runPromise(
-      Effect.provide(userNameExists("non_existing_user"), layer),
-    );
-
-    expect(result).toBe(false);
-    expect(mockRepository.existsByName).toHaveBeenCalledWith(
-      "non_existing_user",
-    );
-  });
+      const result = yield* Effect.provide(
+        userNameExists("non_existing_user"),
+        layer,
+      );
+      expect(result).toBe(false);
+      expect(mockRepository.existsByName).toHaveBeenCalledWith(
+        "non_existing_user",
+      );
+    }),
+  );
 });

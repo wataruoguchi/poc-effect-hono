@@ -1,10 +1,12 @@
+import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { sql } from "kysely";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect } from "vitest";
 import { createTestDb } from "../../../dev-tools/create-test-db.js";
 import {
   DatabaseService,
   DatabaseServiceLive,
+  dbQuery,
   type DB,
 } from "./database.service.js";
 
@@ -32,22 +34,24 @@ describe("Database Service (integration)", () => {
     await tmpDb.destroy();
   });
 
-  it("should connect and query real database", async () => {
-    const connectionString = buildConnectionString(testDbName);
+  it.effect("should connect and query real database", () =>
+    Effect.gen(function* () {
+      const connectionString = buildConnectionString(testDbName);
 
-    const program = Effect.gen(function* () {
-      const db = yield* DatabaseService;
-      const res = yield* Effect.tryPromise({
-        try: () => sql<{ value: number }>`select 1 as value`.execute(db),
-        catch: (error) => new Error(String(error)),
+      const program = Effect.gen(function* () {
+        const db = yield* DatabaseService;
+        const res = yield* dbQuery("Failed to query database", () =>
+          sql<{ value: number }>`select 1 as value`.execute(db),
+        );
+        return res.rows[0]?.value;
       });
-      return res.rows[0]?.value;
-    });
 
-    const result = await Effect.runPromise(
-      Effect.provide(program, DatabaseServiceLive(connectionString)),
-    );
+      const result = yield* Effect.provide(
+        program,
+        DatabaseServiceLive(connectionString),
+      );
 
-    expect(result).toBe(1);
-  });
+      expect(result).toBe(1);
+    }),
+  );
 });

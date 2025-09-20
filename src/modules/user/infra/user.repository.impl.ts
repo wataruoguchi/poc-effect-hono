@@ -1,7 +1,7 @@
 import { Effect, Layer, Schema } from "effect";
 import {
-  DatabaseError,
   DatabaseService,
+  dbQuery,
   type DB,
 } from "../../shared/infra/database.service.js";
 import { ParseError, UserSchema, type User } from "../domain/user.domain.js";
@@ -61,12 +61,4 @@ function decodeUser(value: unknown) {
         new ParseError({ message: "Failed to decode user", cause: error }),
     ),
   );
-}
-
-// Helper to run a DB promise and map errors into DatabaseError
-function dbQuery<A>(message: string, run: () => Promise<A>) {
-  return Effect.tryPromise({
-    try: run,
-    catch: (error) => new DatabaseError({ message, cause: error }),
-  });
 }

@@ -50,17 +50,18 @@ export const DatabaseServiceLive = (connectionString: string) =>
         const db = yield* createDatabase(connectionString);
         yield* Effect.addFinalizer(() =>
           Effect.ignore(
-            Effect.tryPromise({
-              try: () => db.destroy(),
-              catch: (error) =>
-                new DatabaseError({
-                  message: "Failed to close database connection",
-                  cause: error,
-                }),
-            }),
+            dbQuery("Failed to close database connection", () => db.destroy()),
           ),
         );
         return db;
       }),
     ),
   );
+
+// Helper to run a DB promise and map errors into DatabaseError
+export function dbQuery<A>(message: string, run: () => Promise<A>) {
+  return Effect.tryPromise({
+    try: run,
+    catch: (error) => new DatabaseError({ message, cause: error }),
+  });
+}

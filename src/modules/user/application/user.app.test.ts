@@ -1,5 +1,6 @@
+import { it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, vi } from "vitest";
 import { DatabaseError } from "../../shared/infra/database.service.js";
 import { userNameExists } from "../domain/user.domain.js";
 import {
@@ -17,51 +18,59 @@ const createMockRepository = (existsByNameResult: boolean): UserRepository => ({
 });
 
 describe("User Application Service", () => {
-  it("should check if username exists with dependencies", async () => {
-    const mockRepository = createMockRepository(true);
-    const layer = Layer.succeed(UserRepositoryService, mockRepository);
+  it.effect("should check if username exists with dependencies", () =>
+    Effect.gen(function* () {
+      const mockRepository = createMockRepository(true);
+      const layer = Layer.succeed(UserRepositoryService, mockRepository);
 
-    const result = await Effect.runPromise(
-      Effect.provide(userNameExists("john_doe"), layer),
-    );
+      const result = yield* Effect.provide(userNameExists("john_doe"), layer);
+      expect(result).toBe(true);
+      expect(mockRepository.existsByName).toHaveBeenCalledWith("john_doe");
+    }),
+  );
 
-    expect(result).toBe(true);
-    expect(mockRepository.existsByName).toHaveBeenCalledWith("john_doe");
-  });
+  it.effect("should return false when username does not exist", () =>
+    Effect.gen(function* () {
+      const mockRepository = createMockRepository(false);
+      const layer = Layer.succeed(UserRepositoryService, mockRepository);
 
-  it("should return false when username does not exist", async () => {
-    const mockRepository = createMockRepository(false);
-    const layer = Layer.succeed(UserRepositoryService, mockRepository);
+      const result = yield* Effect.provide(
+        userNameExists("nonexistent"),
+        layer,
+      );
+      expect(result).toBe(false);
+      expect(mockRepository.existsByName).toHaveBeenCalledWith("nonexistent");
+    }),
+  );
 
-    const result = await Effect.runPromise(
-      Effect.provide(userNameExists("nonexistent"), layer),
-    );
-
-    expect(result).toBe(false);
-    expect(mockRepository.existsByName).toHaveBeenCalledWith("nonexistent");
-  });
-
-  it("should handle database errors", async () => {
-    const ERROR_MESSAGE = "Database connection failed";
-    const mockRepository: UserRepository = {
-      existsByName: vi.fn().mockReturnValue(
-        Effect.fail(
-          new DatabaseError({
-            message: ERROR_MESSAGE,
-            cause: undefined,
-          }),
+  it.effect("should handle database errors", () =>
+    Effect.gen(function* () {
+      const ERROR_MESSAGE = "Database connection failed";
+      const mockRepository: UserRepository = {
+        existsByName: vi.fn().mockReturnValue(
+          Effect.fail(
+            new DatabaseError({
+              message: ERROR_MESSAGE,
+              cause: undefined,
+            }),
+          ),
         ),
-      ),
-      findById: vi.fn().mockReturnValue(Effect.succeed(null)),
-      save: vi
-        .fn()
-        .mockReturnValue(Effect.succeed({ id: "test-id", name: "test-name" })),
-    };
+        findById: vi.fn().mockReturnValue(Effect.succeed(null)),
+        save: vi
+          .fn()
+          .mockReturnValue(
+            Effect.succeed({ id: "test-id", name: "test-name" }),
+          ),
+      };
 
-    const layer = Layer.succeed(UserRepositoryService, mockRepository);
+      const layer = Layer.succeed(UserRepositoryService, mockRepository);
 
-    await expect(
-      Effect.runPromise(Effect.provide(userNameExists("test"), layer)),
-    ).rejects.toThrow(ERROR_MESSAGE);
-  });
+      const program = Effect.provide(userNameExists("test"), layer);
+      const result = yield* Effect.either(program);
+      expect(result._tag).toBe("Left");
+      if (result._tag === "Left") {
+        expect(result.left.message).toBe(ERROR_MESSAGE);
+      }
+    }),
+  );
 });
