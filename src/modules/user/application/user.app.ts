@@ -1,29 +1,16 @@
-import { Effect, Layer } from "effect";
-import { DatabaseServiceLive } from "../../shared/infra/database.service.js";
-import { userNameExists } from "../domain/user.domain.js";
-import { UserRepositoryLive } from "../infra/user.repository.impl.js";
+import { Effect, Schema } from "effect";
+import { UserSchema } from "../domain/user.domain.js";
+import { UserRepositoryService } from "../domain/user.repository.js";
 
-// Example application service that uses the domain service
-export const checkUserNameExists = (userName: string) =>
-  userNameExists(userName);
-
-// Example of how to run the effect with all dependencies
-export const runWithDependencies = (userName: string) =>
-  Effect.provide(
-    checkUserNameExists(userName),
-    Layer.mergeAll(
-      UserRepositoryLive,
-      DatabaseServiceLive(
-        process.env.DATABASE_URL ||
-          "postgres://postgres:postgres@localhost:5432/postgres",
-      ),
-    ),
-  );
-
-// Example usage in a test or application
-export const exampleUsage = () =>
+export const getUserById = (id: string) =>
   Effect.gen(function* () {
-    const exists = yield* runWithDependencies("john_doe");
-    console.log(`User name exists: ${exists}`);
-    return exists;
+    const repo = yield* UserRepositoryService;
+    return yield* repo.findById(id);
+  });
+
+export const createUser = (input: unknown) =>
+  Effect.gen(function* () {
+    const repo = yield* UserRepositoryService;
+    const user = yield* Schema.decodeUnknown(UserSchema)(input);
+    return yield* repo.save(user);
   });

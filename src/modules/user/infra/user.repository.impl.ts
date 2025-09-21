@@ -1,10 +1,10 @@
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 import {
   DatabaseService,
   dbQuery,
   type DB,
 } from "../../shared/infra/database.service.js";
-import { ParseError, UserSchema, type User } from "../domain/user.domain.js";
+import { ParseError, decodeUser, type User } from "../domain/user.domain.js";
 import {
   UserRepositoryService,
   type UserRepository,
@@ -15,6 +15,14 @@ export const UserRepositoryLive = Layer.effect(
   UserRepositoryService,
   Effect.map(DatabaseService, UserRepositoryImpl),
 );
+
+const decodeUserOrError = (result: unknown) =>
+  decodeUser(result).pipe(
+    Effect.mapError(
+      (error) =>
+        new ParseError({ message: "Failed to decode user", cause: error }),
+    ),
+  );
 
 // Implementation of UserRepository using Kysely
 function UserRepositoryImpl(db: DB): UserRepository {
@@ -36,7 +44,7 @@ function UserRepositoryImpl(db: DB): UserRepository {
           .executeTakeFirst(),
       ).pipe(
         Effect.flatMap((result) =>
-          result ? decodeUser(result) : Effect.succeed<null>(null),
+          result ? decodeUserOrError(result) : Effect.succeed<null>(null),
         ),
       ),
     save: (user: User) =>
@@ -49,16 +57,6 @@ function UserRepositoryImpl(db: DB): UserRepository {
           })
           .returningAll()
           .executeTakeFirstOrThrow(),
-      ).pipe(Effect.flatMap(decodeUser)),
+      ).pipe(Effect.flatMap((result) => decodeUserOrError(result))),
   };
-}
-
-// Helper to decode user
-function decodeUser(value: unknown) {
-  return Schema.decodeUnknown(UserSchema)(value).pipe(
-    Effect.mapError(
-      (error) =>
-        new ParseError({ message: "Failed to decode user", cause: error }),
-    ),
-  );
 }

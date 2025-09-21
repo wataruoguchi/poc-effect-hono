@@ -1,6 +1,4 @@
-import { Data, Effect, Schema } from "effect";
-import type { DatabaseError } from "../../shared/infra/database.service.js";
-import { UserRepositoryService } from "./user.repository.js";
+import { Data, Schema } from "effect";
 
 export class ParseError extends Data.TaggedError("ParseError")<{
   message: string;
@@ -8,9 +6,9 @@ export class ParseError extends Data.TaggedError("ParseError")<{
 }> {}
 
 // Utils
-const withMin3 = <R>(s: Schema.Schema<string, string, R>) =>
+const withMin2 = <R>(s: Schema.Schema<string, string, R>) =>
   s.pipe(
-    Schema.minLength(3, { message: () => "must be at least 3 characters" }),
+    Schema.minLength(2, { message: () => "must be at least 2 characters" }),
   );
 const withMax256 = <R>(s: Schema.Schema<string, string, R>) =>
   s.pipe(
@@ -22,7 +20,7 @@ const withMax256 = <R>(s: Schema.Schema<string, string, R>) =>
 // Value Objects
 const UserId = Schema.UUID.pipe(Schema.brand("UserId"));
 const UserName = Schema.String.pipe(
-  withMin3,
+  withMin2,
   withMax256,
   Schema.brand("UserName"),
 );
@@ -33,20 +31,4 @@ export const UserSchema = Schema.Struct({
   name: UserName,
 });
 export type User = Schema.Schema.Type<typeof UserSchema>;
-
-// Example usage (commented out for production)
-// const user = Schema.decodeUnknown(User)({
-//   id: "123",
-//   name: "John Doe",
-// });
-// console.log(user);
-
-// Domain Services
-export const userNameExists = (
-  userName: string,
-): Effect.Effect<boolean, DatabaseError, UserRepositoryService> => {
-  return Effect.gen(function* () {
-    const userRepository = yield* UserRepositoryService;
-    return yield* userRepository.existsByName(userName);
-  });
-};
+export const decodeUser = Schema.decodeUnknown(UserSchema);
