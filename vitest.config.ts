@@ -16,7 +16,7 @@ export default defineConfig({
     },
     coverage: {
       exclude: [
-        "db/**/*",
+        "database/**/*",
         "src/dev-tools/**/*",
         ".config/**/*",
         "*.config.ts",
