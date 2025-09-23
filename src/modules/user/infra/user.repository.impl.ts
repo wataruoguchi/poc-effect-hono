@@ -4,7 +4,11 @@ import {
   dbQuery,
   type DB,
 } from "../../shared/infra/database.service.js";
-import { ParseError, decodeUser, type User } from "../domain/user.domain.js";
+import {
+  ParseError,
+  decodeUser,
+  type UserSchema,
+} from "../domain/user.domain.js";
 import {
   UserRepositoryService,
   type UserRepository,
@@ -47,7 +51,7 @@ function UserRepositoryImpl(db: DB): UserRepository {
           result ? decodeUserOrError(result) : Effect.succeed<null>(null),
         ),
       ),
-    save: (user: User) =>
+    save: (user: UserSchema) =>
       dbQuery("Failed to save user", () =>
         db
           .insertInto("profile")

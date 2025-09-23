@@ -26,9 +26,13 @@ const UserName = Schema.String.pipe(
 );
 
 // Entities
-export const UserSchema = Schema.Struct({
+/**
+ * Use Class to define an opaque type.
+ * https://www.typeonce.dev/course/effect-beginners-complete-getting-started/effect-schema/define-schema-with-schema-class#define-schema-using-class-and-schema.class
+ */
+export class UserSchema extends Schema.Class<UserSchema>("User")({
   id: UserId,
   name: UserName,
-});
-export type User = Schema.Schema.Type<typeof UserSchema>;
+}) {}
+
 export const decodeUser = Schema.decodeUnknown(UserSchema);

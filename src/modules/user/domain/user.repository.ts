@@ -1,6 +1,6 @@
 import { Context, type Effect } from "effect";
 import type { DatabaseError } from "../../shared/infra/database.service.js";
-import type { ParseError, User } from "./user.domain.js";
+import type { ParseError, UserSchema } from "./user.domain.js";
 
 // Repository interface - pure domain contract
 export interface UserRepository {
@@ -9,10 +9,10 @@ export interface UserRepository {
   ) => Effect.Effect<boolean, DatabaseError, never>;
   readonly findById: (
     id: string,
-  ) => Effect.Effect<User | null, DatabaseError | ParseError, never>;
+  ) => Effect.Effect<UserSchema | null, DatabaseError | ParseError, never>;
   readonly save: (
-    user: User,
-  ) => Effect.Effect<User, DatabaseError | ParseError, never>;
+    user: UserSchema,
+  ) => Effect.Effect<UserSchema, DatabaseError | ParseError, never>;
 }
 
 // Repository service tag
